@@ -181,6 +181,21 @@ assert_rejected confined-extra-job .github/workflows/ci.yml \
 assert_rejected confined-concurrency-removal .github/workflows/ci.yml \
   's/^  group: ci-/  group: other-/' \
   'must contain: group: ci-'
+assert_rejected codecov-host-tmp-path .github/workflows/ci.yml \
+  "s|default: '[.]work/tmp/coverage[.]out'|default: '/tmp/coverage.out'|" \
+  'public files must not expose host metadata'
+assert_rejected codecov-dot-tmp-path .github/workflows/ci.yml \
+  "s|default: '[.]work/tmp/coverage[.]out'|default: './tmp/coverage.out'|" \
+  'public files must not expose host metadata'
+assert_rejected codecov-parent-etc-path .github/workflows/ci.yml \
+  "s|default: '[.]work/tmp/coverage[.]out'|default: '../etc/passwd'|" \
+  'public files must not expose host metadata'
+assert_rejected hosted-missing-codecov-files .github/workflows/ci.yml \
+  '/^  full-hosted:$/,/^  full-trusted:$/s/files: \$\{\{ inputs[.]codecov-files \}\}/directory: ./' \
+  'job full-hosted must contain: files: ${{ inputs.codecov-files }}'
+assert_rejected trusted-missing-codecov-files .github/workflows/ci.yml \
+  '/^  full-trusted:$/,/^  core-gates:$/s/files: \$\{\{ inputs[.]codecov-files \}\}/directory: ./' \
+  'job full-trusted must contain: files: ${{ inputs.codecov-files }}'
 
 assert_rejected release-ci-wait-budget .github/workflows/release.yml \
   's/SECONDS \+ 9000/SECONDS + 8999/' \

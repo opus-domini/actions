@@ -140,7 +140,7 @@ if grep --extended-regexp --quiet \
   fail 'workflows must not route by a hard-coded repository name'
 fi
 if grep --extended-regexp --quiet \
-  'RUNNER_NAME|hostname|[0-9]{1,3}(\.[0-9]{1,3}){3}|/(home|var|etc|opt|srv|run|tmp)/' \
+  'RUNNER_NAME|hostname|[0-9]{1,3}(\.[0-9]{1,3}){3}|(^|[^[:alnum:]_-])/(home|var|etc|opt|srv|run|tmp)/' \
   README.md "${metadata_workflows[@]}"; then
   fail 'public files must not expose host metadata'
 fi
@@ -177,6 +177,7 @@ assert_workflow_contains .github/workflows/validate.yml \
   "go-version: ${reviewed_versions[GO_VERSION]}"
 assert_job_contains "$ci_workflow" full-hosted '- name: Fast CI'
 assert_job_contains "$ci_workflow" full-hosted 'run: make ci-fast'
+assert_job_contains "$ci_workflow" full-hosted 'files: ${{ inputs.codecov-files }}'
 assert_job_excludes "$ci_workflow" full-hosted 'ductor.invalid/runtime/'
 assert_job_excludes "$ci_workflow" full-hosted 'DUCTOR_JOB_TIMEOUT_SECONDS'
 assert_job_contains "$ci_workflow" full-trusted 'runs-on: ductor-ci'
@@ -185,6 +186,7 @@ assert_container_contract "$ci_workflow" full-trusted \
   30 1800
 assert_job_contains "$ci_workflow" full-trusted 'run: make ci-fast'
 assert_job_contains "$ci_workflow" full-trusted 'run: make ci-full'
+assert_job_contains "$ci_workflow" full-trusted 'files: ${{ inputs.codecov-files }}'
 for forbidden in 'actions/setup-go@' 'actions/setup-node@' \
   'goreleaser/goreleaser-action@' 'ductor-ci bootstrap' 'npm install' 'go install' \
   'ductor run'; do
@@ -215,7 +217,8 @@ ci_inputs="$(awk '
   inputs && /^    secrets:$/ { exit }
   inputs && /^      [[:alnum:]_-]+:$/ { print }
 ' "$ci_workflow")"
-test "$ci_inputs" = '      confined:
+test "$ci_inputs" = '      codecov-files:
+      confined:
       frontend:
       frontend-lockfile:
       hosted-pull-requests:
